@@ -145,6 +145,9 @@ $('start').textContent='RESTART';
 }
 setInterval(render,200);
 </script>
+  if(new URLSearchParams(location.search).has('code')){
+ location.replace('/spotify.html'+location.search);
+}
 </body>
 </html>
 
