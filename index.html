@@ -1,153 +1,290 @@
-
+ 
 <!DOCTYPE html>
 <html lang="en">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>GRIZZ FM</title>
+<title>GRIZZ FM — NYE</title>
 <style>
 *{box-sizing:border-box}
 body{
-margin:0;background:#090909;color:#f4f4e9;
+margin:0;background:#080808;color:#f5f5eb;
 font-family:Arial,sans-serif;text-align:center;
 min-height:100dvh;display:grid;place-items:center
 }
 main{
-width:95%;max-width:1100px;padding:24px;
-border:1px solid #333;border-radius:18px;
-background:radial-gradient(ellipse at top,#302047,#101010 65%)
+width:96%;max-width:1400px;padding:24px;
+border:1px solid #333;border-radius:16px;
+background:radial-gradient(ellipse at top,#302047,#101010 70%)
 }
 h1{
-font-size:clamp(48px,12vw,120px);
-letter-spacing:-5px;margin:10px 0;
-font-weight:900;font-style:italic
+font-size:clamp(48px,11vw,120px);
+font-weight:900;font-style:italic;
+letter-spacing:-5px;margin:5px
 }
-.live{color:#caff36;letter-spacing:5px;font-size:12px}
-.sub{color:#aaa;letter-spacing:4px;font-size:12px}
+.live{color:#caff36;letter-spacing:4px;font-size:12px}
+.sub{color:#aaa;letter-spacing:3px;font-size:11px}
 #clock{
-font-size:clamp(65px,14vw,140px);
-font-weight:bold;font-variant-numeric:tabular-nums;
-line-height:1.1;margin:15px 0
+font-size:clamp(65px,13vw,140px);
+font-weight:900;font-variant-numeric:tabular-nums;
+line-height:1;margin:10px
 }
 #round{color:#caff36;letter-spacing:3px}
-#cue{min-height:32px;font-size:20px;color:#ddd}
+#cue{
+min-height:42px;font-size:clamp(20px,4vw,36px);
+font-weight:900;font-style:italic;color:#caff36
+}
 button,a{
-display:inline-block;padding:14px 20px;margin:5px;
-border:1px solid #555;border-radius:8px;
+display:inline-block;padding:12px 17px;margin:4px;
+border:1px solid #555;border-radius:7px;
 background:#202020;color:white;font-weight:bold;
 text-decoration:none;cursor:pointer
 }
 .active,#start{background:#caff36;color:#111}
-.meter{height:5px;background:#333;margin:20px 0}
+.meter{height:5px;background:#333;margin:15px 0}
 #progress{height:100%;width:0;background:#caff36}
 .bars{
-height:45px;display:flex;align-items:center;
-justify-content:center;gap:5px;margin:15px
+height:35px;display:flex;align-items:center;
+justify-content:center;gap:4px;margin:10px
 }
 .bars i{
-width:6px;height:90%;background:#caff36;
+width:5px;height:90%;background:#caff36;
 animation:wave .8s infinite alternate
 }
 @keyframes wave{
-from{transform:scaleY(.2)}
+from{transform:scaleY(.15)}
 to{transform:scaleY(1)}
 }
+@keyframes flash{
+0%,100%{filter:brightness(1)}
+50%{filter:brightness(1.35)}
+}
+.flash{animation:flash .7s 3}
 small{color:#999}
+#next{font-size:12px;color:#aaa;letter-spacing:2px}
+@media(orientation:landscape) and (max-height:600px){
+main{padding:10px}
+h1{font-size:48px}
+#clock{font-size:75px}
+.bars{height:18px;margin:5px}
+p{margin:6px}
+}
 </style>
 </head>
 <body>
-<main>
+<main id="station">
 <div class="live">● INDEPENDENT RADIO</div>
 <h1>GRIZZ FM</h1>
 <div class="sub">NYE / AFTER HOURS / VOL. 01</div>
 <div class="bars" id="bars"></div>
+
 <button id="a" class="active" onclick="mode('A')">
 A / RADIO MIX
 </button>
 <button id="b" onclick="mode('B')">
 B / AFTER DARK
 </button>
+
 <p id="round">ROUND 01 / 60</p>
 <div id="clock">60:00</div>
-<div id="cue">READY TO BROADCAST</div>
+<div id="next">NEXT CUE IN 60s</div>
+<p id="cue">READY TO BROADCAST</p>
 <div class="meter"><div id="progress"></div></div>
+
 <button id="start" onclick="toggle()">START</button>
 <button onclick="reset()">RESET</button>
-<a href="https://open.spotify.com/playlist/1Pq7QwFe6zAuKQ834786G1" target="_blank" rel="noopener">
-OPEN SPOTIFY
+<button id="sound" onclick="mute()">SOUND ON</button>
+<button onclick="testSound()">TEST FX</button>
+<button onclick="fullscreen()">FULLSCREEN</button>
+<br>
+<a href="/spotify.html" target="_blank" rel="noopener">
+SPOTIFY CONTROL ROOM
 </a>
-<p><small>Music plays separately in Spotify.
-Change tracks manually at each cue.
-Alcohol is optional.</small></p>
-</main>
-<script>
-let elapsed=0,started=0,running=false,last=0;
-let selected='A';
-const $=id=>document.getElementById(id);
-const cues=[
-'NEXT TRACK','SWITCH IT UP','NEW FREQUENCY',
-'BACK TO THE MIX','CHANGE THE RECORD',
-'GRIZZ FM EXCLUSIVE','KEEP IT MOVING'
-];
-for(let i=0;i<35;i++){
-let bar=document.createElement('i');
-bar.style.animationDelay=(Math.random()*-2)+'s';
-$('bars').appendChild(bar);
-}
-function mode(m){
-selected=m;
-$('a').classList.toggle('active',m==='A');
-$('b').classList.toggle('active',m==='B');
-document.querySelector('main').style.background=
-m==='A'
-?'radial-gradient(ellipse at top,#302047,#101010 65%)'
-:'radial-gradient(ellipse at top,#551a1a,#101010 65%)';
-}
-function toggle(){
-if(elapsed>=3600000)reset();
-if(running){
-elapsed+=Date.now()-started;
-running=false;
-}else{
-started=Date.now();
-running=true;
-$('cue').textContent='ON AIR';
-}
-$('start').textContent=running?'PAUSE':'RESUME';
-}
-function reset(){
-running=false;elapsed=0;last=0;
-$('start').textContent='START';
-$('cue').textContent='READY TO BROADCAST';
-render();
-}
-function render(){
-let ms=Math.min(3600000,
-elapsed+(running?Date.now()-started:0));
-let remain=Math.ceil((3600000-ms)/1000);
-$('clock').textContent=
-String(Math.floor(remain/60)).padStart(2,'0')
-+':'+String(remain%60).padStart(2,'0');
-let round=Math.floor(ms/60000);
-$('round').textContent='ROUND '+
-String(Math.min(60,round+1)).padStart(2,'0')+' / 60';
-$('progress').style.width=(ms/3600000*100)+'%';
-if(round>last&&round<60){
-last=round;
-$('cue').textContent=cues[
-Math.floor(Math.random()*cues.length)];
-}
-if(ms>=3600000){
-running=false;elapsed=3600000;
-$('cue').textContent='END OF BROADCAST';
-$('start').textContent='RESTART';
-}
-}
-setInterval(render,200);
+<a href="https://open.spotify.com/playlist/1Pq7QwFe6zAuKQ834786G1"
+target="_blank" rel="noopener">OPEN PLAYLIST</a>
 
+<p><small>Independent party timer.
+Music plays separately. Alcohol is optional.
+Enjoy at your own pace.</small></p>
+</main>
+
+<script>
 if(new URLSearchParams(location.search).has('code')){
  location.replace('/spotify.html'+location.search);
 }
+
+let elapsed=0,started=0,running=false,last=0;
+let selected='A',audio=null,soundOn=true;
+const $=id=>document.getElementById(id);
+
+const cues=[
+'CHEERS!',
+'NEW FREQUENCY',
+'SWITCH IT UP!',
+'GRIZZ FM EXCLUSIVE',
+'HYDRATION BREAK',
+'BACK TO THE MIX',
+'RAISE YOUR GLASS',
+'KEEP IT MOVING'
+];
+
+for(let i=0;i<40;i++){
+ let bar=document.createElement('i');
+ bar.style.animationDelay=(Math.random()*-2)+'s';
+ $('bars').appendChild(bar);
+}
+
+function mode(m){
+ selected=m;
+ $('a').classList.toggle('active',m==='A');
+ $('b').classList.toggle('active',m==='B');
+ $('station').style.background=m==='A'
+ ?'radial-gradient(ellipse at top,#302047,#101010 70%)'
+ :'radial-gradient(ellipse at top,#551a1a,#101010 70%)';
+}
+
+function unlock(){
+ try{
+ if(!audio){
+ const AC=window.AudioContext||window.webkitAudioContext;
+ audio=new AC();
+ }
+ audio.resume().catch(()=>{});
+ }catch(e){}
+}
+
+function tone(freq,end,duration,delay,type){
+ if(!audio||!soundOn)return;
+ const t=audio.currentTime+delay;
+ const osc=audio.createOscillator();
+ const gain=audio.createGain();
+ osc.type=type;
+ osc.frequency.setValueAtTime(freq,t);
+ osc.frequency.exponentialRampToValueAtTime(end,t+duration);
+ gain.gain.setValueAtTime(.001,t);
+ gain.gain.exponentialRampToValueAtTime(.09,t+.02);
+ gain.gain.exponentialRampToValueAtTime(.001,t+duration);
+ osc.connect(gain);
+ gain.connect(audio.destination);
+ osc.start(t);
+ osc.stop(t+duration+.01);
+}
+
+function fx(){
+ if(!soundOn)return;
+ switch(Math.floor(Math.random()*4)){
+ case 0:
+ tone(440,220,.35,0,'sawtooth');
+ tone(550,280,.35,.4,'sawtooth');
+ break;
+ case 1:
+ tone(440,440,.15,0,'triangle');
+ tone(660,660,.15,.2,'triangle');
+ tone(880,880,.35,.4,'triangle');
+ break;
+ case 2:
+ tone(1100,120,.6,0,'triangle');
+ tone(180,70,.3,.6,'sine');
+ break;
+ case 3:
+ tone(350,700,.3,0,'square');
+ tone(700,350,.3,.35,'triangle');
+ break;
+ }
+}
+
+function testSound(){
+ unlock();
+ fx();
+}
+
+function mute(){
+ soundOn=!soundOn;
+ $('sound').textContent=soundOn?'SOUND ON':'SOUND OFF';
+ if(soundOn)unlock();
+}
+
+function announce(){
+ $('cue').textContent=cues[
+ Math.floor(Math.random()*cues.length)];
+ $('station').classList.remove('flash');
+ void $('station').offsetWidth;
+ $('station').classList.add('flash');
+ fx();
+}
+
+function toggle(){
+ unlock();
+ if(elapsed>=3600000)reset();
+ if(running){
+ elapsed+=Date.now()-started;
+ running=false;
+ }else{
+ started=Date.now();
+ running=true;
+ $('cue').textContent='ON AIR';
+ }
+ $('start').textContent=running?'PAUSE':'RESUME';
+}
+
+function reset(){
+ running=false;
+ elapsed=0;
+ last=0;
+ $('start').textContent='START';
+ $('cue').textContent='READY TO BROADCAST';
+ render();
+}
+
+function render(){
+ let ms=Math.min(3600000,
+ elapsed+(running?Date.now()-started:0));
+ let remain=Math.ceil((3600000-ms)/1000);
+
+ $('clock').textContent=
+ String(Math.floor(remain/60)).padStart(2,'0')
+ +':'+String(remain%60).padStart(2,'0');
+
+ let round=Math.floor(ms/60000);
+ $('round').textContent='ROUND '+
+ String(Math.min(60,round+1)).padStart(2,'0')+' / 60';
+
+ $('next').textContent=ms>=3600000
+ ?'BROADCAST COMPLETE'
+ :'NEXT CUE IN '+Math.ceil((60000-ms%60000)/1000)+'s';
+
+ $('progress').style.width=(ms/3600000*100)+'%';
+
+ if(round>last&&round<60){
+ last=round;
+ announce();
+ }
+
+ if(ms>=3600000){
+ if(running)fx();
+ running=false;
+ elapsed=3600000;
+ $('cue').textContent='END OF BROADCAST';
+ $('start').textContent='RESTART';
+ }
+}
+
+async function fullscreen(){
+ try{
+ if(document.fullscreenElement){
+ await document.exitFullscreen();
+ }else if(document.documentElement.requestFullscreen){
+ await document.documentElement.requestFullscreen();
+ }else{
+ alert('Rotate your phone sideways for landscape mode.');
+ }
+ }catch(e){
+ alert('Fullscreen unavailable. Try landscape mode.');
+ }
+}
+
+setInterval(render,200);
+render();
 </script>
 </body>
 </html>
