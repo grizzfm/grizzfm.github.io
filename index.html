@@ -1,1 +1,150 @@
 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRIZZ FM</title>
+<style>
+*{box-sizing:border-box}
+body{
+margin:0;background:#090909;color:#f4f4e9;
+font-family:Arial,sans-serif;text-align:center;
+min-height:100dvh;display:grid;place-items:center
+}
+main{
+width:95%;max-width:1100px;padding:24px;
+border:1px solid #333;border-radius:18px;
+background:radial-gradient(ellipse at top,#302047,#101010 65%)
+}
+h1{
+font-size:clamp(48px,12vw,120px);
+letter-spacing:-5px;margin:10px 0;
+font-weight:900;font-style:italic
+}
+.live{color:#caff36;letter-spacing:5px;font-size:12px}
+.sub{color:#aaa;letter-spacing:4px;font-size:12px}
+#clock{
+font-size:clamp(65px,14vw,140px);
+font-weight:bold;font-variant-numeric:tabular-nums;
+line-height:1.1;margin:15px 0
+}
+#round{color:#caff36;letter-spacing:3px}
+#cue{min-height:32px;font-size:20px;color:#ddd}
+button,a{
+display:inline-block;padding:14px 20px;margin:5px;
+border:1px solid #555;border-radius:8px;
+background:#202020;color:white;font-weight:bold;
+text-decoration:none;cursor:pointer
+}
+.active,#start{background:#caff36;color:#111}
+.meter{height:5px;background:#333;margin:20px 0}
+#progress{height:100%;width:0;background:#caff36}
+.bars{
+height:45px;display:flex;align-items:center;
+justify-content:center;gap:5px;margin:15px
+}
+.bars i{
+width:6px;height:90%;background:#caff36;
+animation:wave .8s infinite alternate
+}
+@keyframes wave{
+from{transform:scaleY(.2)}
+to{transform:scaleY(1)}
+}
+small{color:#999}
+</style>
+</head>
+<body>
+<main>
+<div class="live">● INDEPENDENT RADIO</div>
+<h1>GRIZZ FM</h1>
+<div class="sub">NYE / AFTER HOURS / VOL. 01</div>
+<div class="bars" id="bars"></div>
+<button id="a" class="active" onclick="mode('A')">
+A / RADIO MIX
+</button>
+<button id="b" onclick="mode('B')">
+B / AFTER DARK
+</button>
+<p id="round">ROUND 01 / 60</p>
+<div id="clock">60:00</div>
+<div id="cue">READY TO BROADCAST</div>
+<div class="meter"><div id="progress"></div></div>
+<button id="start" onclick="toggle()">START</button>
+<button onclick="reset()">RESET</button>
+<a href="https://open.spotify.com/playlist/1Pq7QwFe6zAuKQ834786G1" target="_blank" rel="noopener">
+OPEN SPOTIFY
+</a>
+<p><small>Music plays separately in Spotify.
+Change tracks manually at each cue.
+Alcohol is optional.</small></p>
+</main>
+<script>
+let elapsed=0,started=0,running=false,last=0;
+let selected='A';
+const $=id=>document.getElementById(id);
+const cues=[
+'NEXT TRACK','SWITCH IT UP','NEW FREQUENCY',
+'BACK TO THE MIX','CHANGE THE RECORD',
+'GRIZZ FM EXCLUSIVE','KEEP IT MOVING'
+];
+for(let i=0;i<35;i++){
+let bar=document.createElement('i');
+bar.style.animationDelay=(Math.random()*-2)+'s';
+$('bars').appendChild(bar);
+}
+function mode(m){
+selected=m;
+$('a').classList.toggle('active',m==='A');
+$('b').classList.toggle('active',m==='B');
+document.querySelector('main').style.background=
+m==='A'
+?'radial-gradient(ellipse at top,#302047,#101010 65%)'
+:'radial-gradient(ellipse at top,#551a1a,#101010 65%)';
+}
+function toggle(){
+if(elapsed>=3600000)reset();
+if(running){
+elapsed+=Date.now()-started;
+running=false;
+}else{
+started=Date.now();
+running=true;
+$('cue').textContent='ON AIR';
+}
+$('start').textContent=running?'PAUSE':'RESUME';
+}
+function reset(){
+running=false;elapsed=0;last=0;
+$('start').textContent='START';
+$('cue').textContent='READY TO BROADCAST';
+render();
+}
+function render(){
+let ms=Math.min(3600000,
+elapsed+(running?Date.now()-started:0));
+let remain=Math.ceil((3600000-ms)/1000);
+$('clock').textContent=
+String(Math.floor(remain/60)).padStart(2,'0')
++':'+String(remain%60).padStart(2,'0');
+let round=Math.floor(ms/60000);
+$('round').textContent='ROUND '+
+String(Math.min(60,round+1)).padStart(2,'0')+' / 60';
+$('progress').style.width=(ms/3600000*100)+'%';
+if(round>last&&round<60){
+last=round;
+$('cue').textContent=cues[
+Math.floor(Math.random()*cues.length)];
+}
+if(ms>=3600000){
+running=false;elapsed=3600000;
+$('cue').textContent='END OF BROADCAST';
+$('start').textContent='RESTART';
+}
+}
+setInterval(render,200);
+</script>
+</body>
+</html>
+
