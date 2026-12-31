@@ -129,7 +129,20 @@ async function control(action){
  ['next','previous'].includes(action)?'POST':'PUT');
  setTimeout(refresh,700);
 }
-connect();
+
+ connect();
+
+setInterval(() => {
+ if(token && !document.hidden){
+  refresh();
+ }
+}, 5000);
+
+document.addEventListener('visibilitychange', () => {
+ if(token && !document.hidden){
+  refresh();
+ }
+});
 </script>
 </body>
 </html>
