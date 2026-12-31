@@ -1,0 +1,135 @@
+ 
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>GRIZZ FM | Spotify</title>
+<style>
+body{background:#090909;color:white;font-family:Arial;text-align:center;padding:25px}
+h1{font-size:60px;font-style:italic;letter-spacing:-4px}
+button,a{display:inline-block;background:#caff36;color:#111;border:0;border-radius:8px;padding:15px;margin:6px;font-weight:bold;text-decoration:none}
+img{width:220px;border-radius:12px}
+#status{color:#aaa}
+</style>
+</head>
+<body>
+<h1>GRIZZ FM</h1>
+<p>SPOTIFY / CONTROL ROOM</p>
+<button onclick="login()">CONNECT SPOTIFY</button>
+<p id="status">Not connected</p>
+<img id="art" hidden>
+<h2 id="song"></h2>
+<p id="artist"></p>
+<button onclick="control('previous')">⏮</button>
+<button onclick="control('play')">▶</button>
+<button onclick="control('pause')">⏸</button>
+<button onclick="control('next')">⏭</button>
+<br>
+<button onclick="refresh()">REFRESH TRACK</button>
+<a href="https://open.spotify.com/playlist/1Pq7QwFe6zAuKQ834786G1">OPEN PLAYLIST</a>
+<a href="/">BACK TO GRIZZ FM</a>
+<script>
+const clientId='28dfcc7951074e83a879c3d1b4a31781';
+const redirect='https://grizzfm.github.io/';
+const $=id=>document.getElementById(id);
+const encode=b=>btoa(String.fromCharCode(...new Uint8Array(b)))
+.replace(/\+/g,'-').replace(/\//g,'_').replace(/=/g,'');
+let token=sessionStorage.getItem('spotify_token');
+
+async function login(){
+ const verifier=encode(crypto.getRandomValues(new Uint8Array(64)));
+ sessionStorage.setItem('verifier',verifier);
+ const challenge=encode(await crypto.subtle.digest('SHA-256',new TextEncoder().encode(verifier)));
+ const state=encode(crypto.getRandomValues(new Uint8Array(24)));
+ sessionStorage.setItem('spotify_state',state);
+ const params=new URLSearchParams({
+ client_id:clientId,
+ response_type:'code',
+ redirect_uri:redirect,
+ code_challenge_method:'S256',
+ code_challenge:challenge,
+ state:state,
+ scope:'user-read-playback-state user-modify-playback-state user-read-currently-playing'
+ });
+ location.href='https://accounts.spotify.com/authorize?'+params;
+}
+
+async function connect(){
+ const params=new URLSearchParams(location.search);
+ const code=params.get('code');
+ if(code){
+ if(params.get('state')!==sessionStorage.getItem('spotify_state')){
+ $('status').textContent='Authorization state mismatch. Reconnect.';
+ return;
+ }
+ const res=await fetch('https://accounts.spotify.com/api/token',{
+ method:'POST',
+ headers:{'Content-Type':'application/x-www-form-urlencoded'},
+ body:new URLSearchParams({
+ client_id:clientId,
+ grant_type:'authorization_code',
+ code:code,
+ redirect_uri:redirect,
+ code_verifier:sessionStorage.getItem('verifier')
+ })
+ });
+ const data=await res.json();
+ if(!data.access_token){
+ $('status').textContent='Login failed. Try connecting again.';
+ return;
+ }
+ token=data.access_token;
+ sessionStorage.setItem('spotify_token',token);
+ sessionStorage.removeItem('verifier');
+ sessionStorage.removeItem('spotify_state');
+ history.replaceState({},'',location.pathname);
+ }
+ if(token)refresh();
+}
+
+async function api(path,method='GET'){
+ if(!token){
+ $('status').textContent='Connect Spotify first.';
+ return null;
+ }
+ const r=await fetch('https://api.spotify.com/v1/me/player'+path,{
+ method,
+ headers:{Authorization:'Bearer '+token}
+ });
+ if(!r.ok){
+ $('status').textContent=r.status===401?'Reconnect Spotify.':
+ r.status===429?'Rate limit reached. Try again later.':
+ 'Spotify error '+r.status+'. Open Spotify and start playback.';
+ return null;
+ }
+ $('status').textContent='Spotify connected';
+ return r.status===204?{}:await r.json();
+}
+
+async function refresh(){
+ const d=await api('/currently-playing');
+ if(!d)return;
+ if(!d.item){
+ $('song').textContent='No active track';
+ $('artist').textContent='';
+ $('art').hidden=true;
+ return;
+ }
+ $('song').textContent=d.item.name;
+ $('artist').textContent=d.item.artists?.map(a=>a.name).join(', ')||'';
+ if(d.item.album?.images?.length){
+ $('art').src=d.item.album.images[0].url;
+ $('art').hidden=false;
+ }
+}
+
+async function control(action){
+ await api('/'+action,
+ ['next','previous'].includes(action)?'POST':'PUT');
+ setTimeout(refresh,700);
+}
+connect();
+</script>
+</body>
+</html>
