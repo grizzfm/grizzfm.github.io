@@ -290,7 +290,8 @@ document.addEventListener('visibilitychange',()=>{
  if(!document.hidden&&running)keepAwake();
 });
 
-function announce(){
+async function announce(){
+ await unlock();
  let n;
  do{n=Math.floor(Math.random()*cues.length)}
  while(n===previousCue);
